@@ -1,5 +1,5 @@
 /* ==========================================================================
-   CONFIGURACIÓN DE SUPABASE (Reemplaza con las credenciales de tu proyecto)
+   CONFIGURACIÓN DE SUPABASE Y PAGOS (Reemplaza con tus credenciales reales)
    ========================================================================== */
 const SUPABASE_URL = "https://qwlgeohyjjgzkaserznk.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_8h0MU4A7j7_yA8Xl7GXebQ_n-qATjUI";
@@ -10,12 +10,15 @@ const supabaseClient =
     : null;
 
 const WHATSAPP_NUMBER = "51938500836";
+const YAPE_PHONE_DISPLAY = "938 500 836";
+const YAPE_QR_IMAGE = "assets/qr-yape.png";
 
 document.addEventListener("DOMContentLoaded", () => {
   initMobileMenu();
   initThemeToggle();
   initSessionUI();
   initCart();
+  initYapeCheckout();
   initStoreFilters();
   initPasswordToggles();
   initRegisterForm();
@@ -257,6 +260,128 @@ function renderCart() {
 }
 
 /* ==========================================================================
+   4B. PAGO DIRECTO CON QR DE YAPE (INYECTADO AUTOMÁTICAMENTE EN EL CARRITO)
+   ========================================================================== */
+function initYapeCheckout() {
+  const cartFooter = document.querySelector(".cart-footer");
+  if (!cartFooter) return;
+
+  // 1. Inyectar botón "Pagar con Yape" en el pie del carrito
+  if (!document.getElementById("payYapeBtn")) {
+    const yapeBtnWrap = document.createElement("div");
+    yapeBtnWrap.style.marginTop = "10px";
+    yapeBtnWrap.innerHTML = `
+      <button class="btn btn-solid" id="payYapeBtn" type="button"
+        style="width:100%; background:#742284; border-color:#742284; color:#ffffff; font-weight:700;">
+        📱 Pagar con Yape
+      </button>
+    `;
+    cartFooter.appendChild(yapeBtnWrap);
+  }
+
+  // 2. Inyectar ventana modal de QR Yape en la página
+  if (!document.getElementById("yapeModal")) {
+    const modalHTML = `
+      <div class="cart-overlay" id="yapeOverlay" style="z-index:1000;"></div>
+      <div id="yapeModal" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:#141414; border:1px solid rgba(255,255,255,0.16); border-radius:20px; padding:24px 20px; max-width:360px; width:92%; z-index:1001; text-align:center; color:#ffffff; box-shadow:0 24px 48px rgba(0,0,0,0.65);">
+        <span style="display:inline-block; background:#742284; color:#fff; font-size:11px; font-weight:700; letter-spacing:1px; padding:4px 12px; border-radius:999px; margin-bottom:10px;">PAGO RÁPIDO YAPE</span>
+        <h3 style="font-family:var(--serif); font-size:22px; margin-bottom:6px;">Escanea el código QR</h3>
+        <p style="font-size:13px; color:#cbd5e0; margin-bottom:14px;">O realiza el yapeo al número oficial de Fab Lab Pasco:</p>
+
+        <div style="background:#ffffff; padding:12px; border-radius:16px; display:inline-block; margin-bottom:12px;">
+          <img src="${YAPE_QR_IMAGE}" alt="QR Yape Fab Lab Pasco"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+            style="width:190px; height:190px; object-fit:contain; border-radius:8px;">
+          <div style="display:none; width:190px; height:190px; align-items:center; justify-content:center; flex-direction:column; color:#111; font-size:12px; padding:10px;">
+            <strong style="font-size:15px; color:#742284; margin-bottom:6px;">YAPE DIRECTO</strong>
+            <span>Yapea al número:</span>
+            <strong style="font-size:16px; margin-top:4px;">${YAPE_PHONE_DISPLAY}</strong>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:8px;">
+          <span style="font-size:17px; font-weight:700; letter-spacing:0.5px;">${YAPE_PHONE_DISPLAY}</span>
+          <button type="button" id="copyYapeNumBtn" class="btn btn-ghost btn-sm" style="height:26px; padding:0 10px;">Copiar</button>
+        </div>
+
+        <p style="font-size:14px; color:#a0aec0; margin-bottom:18px;">
+          Total a transferir: <strong id="yapeAmount" style="color:#48bb78; font-size:18px;">S/ 0.00</strong>
+        </p>
+
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-ghost" id="closeYapeBtn" type="button" style="flex:1;">Cerrar</button>
+          <button class="btn btn-solid" id="confirmYapeWaBtn" type="button" style="flex:1.4; background:#25D366; border-color:#25D366; color:#111;">
+            Enviar Captura
+          </button>
+        </div>
+      </div>
+    `;
+    document.body.insertAdjacentHTML("beforeend", modalHTML);
+  }
+
+  const payYapeBtn = document.getElementById("payYapeBtn");
+  const yapeModal = document.getElementById("yapeModal");
+  const yapeOverlay = document.getElementById("yapeOverlay");
+  const closeYapeBtn = document.getElementById("closeYapeBtn");
+  const copyYapeNumBtn = document.getElementById("copyYapeNumBtn");
+  const confirmYapeWaBtn = document.getElementById("confirmYapeWaBtn");
+  const yapeAmount = document.getElementById("yapeAmount");
+
+  const closeYapeModal = () => {
+    yapeModal.style.display = "none";
+    yapeOverlay.classList.remove("active");
+  };
+
+  payYapeBtn.addEventListener("click", () => {
+    const cart = getCart();
+    if (cart.length === 0) {
+      alert("Agrega al menos un producto al carrito antes de pagar con Yape.");
+      return;
+    }
+
+    const totalAmount = cart.reduce((acc, item) => acc + item.price * item.qty, 0);
+    yapeAmount.textContent = `S/ ${totalAmount.toFixed(2)}`;
+
+    // Cerrar drawer del carrito y abrir modal de Yape
+    const cartDrawer = document.getElementById("cartDrawer");
+    const cartOverlay = document.getElementById("cartOverlay");
+    if (cartDrawer) cartDrawer.classList.remove("active");
+    if (cartOverlay) cartOverlay.classList.remove("active");
+
+    yapeModal.style.display = "block";
+    yapeOverlay.classList.add("active");
+  });
+
+  closeYapeBtn.addEventListener("click", closeYapeModal);
+  yapeOverlay.addEventListener("click", closeYapeModal);
+
+  copyYapeNumBtn.addEventListener("click", () => {
+    navigator.clipboard.writeText("938500836").then(() => {
+      copyYapeNumBtn.textContent = "¡Copiado!";
+      setTimeout(() => {
+        copyYapeNumBtn.textContent = "Copiar";
+      }, 1500);
+    });
+  });
+
+  confirmYapeWaBtn.addEventListener("click", () => {
+    const cart = getCart();
+    let total = 0;
+    let message = "Hola *Fab Lab Pasco*, ya realicé el pago por *Yape* 📱💜.%0A%0A*Detalle de mi pedido:*%0A";
+
+    cart.forEach((item) => {
+      const subtotal = item.price * item.qty;
+      total += subtotal;
+      message += `• ${item.qty}x ${item.title} — S/ ${subtotal.toFixed(2)}%0A`;
+    });
+
+    message += `%0A*Monto yapeado:* S/ ${total.toFixed(2)}%0A_(Adjunto captura de mi comprobante Yape)_`;
+    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${message}`, "_blank");
+    closeYapeModal();
+  });
+}
+
+/* ==========================================================================
    5. FILTROS DE CATÁLOGO EN TIENDA (COMPRAS.HTML)
    ========================================================================== */
 function initStoreFilters() {
@@ -460,7 +585,6 @@ function initAdminPanel() {
   const refreshUsersBtn = document.getElementById("refreshUsersBtn");
   const refreshContactsBtn = document.getElementById("refreshContactsBtn");
 
-  // --- A. CARGAR Y GESTIONAR USUARIOS ---
   async function loadUsuarios() {
     if (!usersTableBody) return;
     if (!supabaseClient) {
@@ -549,7 +673,6 @@ function initAdminPanel() {
     });
   }
 
-  // --- B. CARGAR Y GESTIONAR MENSAJES DE CONTACTO ---
   async function loadContactos() {
     if (!contactsTableBody) return;
     if (!supabaseClient) {
