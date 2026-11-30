@@ -1,8 +1,8 @@
 /* ==========================================================================
    CONFIGURACIÓN DE SUPABASE (Reemplaza con las credenciales de tu proyecto)
    ========================================================================== */
-const SUPABASE_URL = "https://qwlgeohyjjgzkaserznk.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_8h0MU4A7j7_yA8Xl7GXebQ_n-qATjUI";
+const SUPABASE_URL = "https://TU-PROYECTO.supabase.co";
+const SUPABASE_ANON_KEY = "TU_SUPABASE_ANON_KEY";
 
 const supabaseClient =
   window.supabase && SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("TU-PROYECTO")
@@ -432,16 +432,24 @@ function initContactForm() {
 }
 
 /* ==========================================================================
-   10. PANEL DE ADMINISTRACIÓN (ADMIN.HTML - TABLA "usuarios")
+   10. PANEL DE ADMINISTRACIÓN (USUARIOS Y MENSAJES DE CONTACTO)
    ========================================================================== */
 function initAdminPanel() {
-  const tableBody = document.getElementById("usuariosTableBody");
-  if (!tableBody) return;
+  const usersTableBody = document.getElementById("usuariosTableBody");
+  const contactsTableBody = document.getElementById("contactosTableBody");
+
+  if (!usersTableBody && !contactsTableBody) return;
 
   const currentUser = getCurrentUser();
   if (!currentUser || !currentUser.es_admin) {
-    tableBody.innerHTML =
-      '<tr><td colspan="5" style="text-align:center; color:#ff8b8b;">Acceso denegado. Inicia sesión como administrador.</td></tr>';
+    if (usersTableBody) {
+      usersTableBody.innerHTML =
+        '<tr><td colspan="5" style="text-align:center; color:#ff8b8b;">Acceso denegado. Inicia sesión como administrador.</td></tr>';
+    }
+    if (contactsTableBody) {
+      contactsTableBody.innerHTML =
+        '<tr><td colspan="5" style="text-align:center; color:#ff8b8b;">Acceso denegado. Inicia sesión como administrador.</td></tr>';
+    }
     return;
   }
 
@@ -449,13 +457,19 @@ function initAdminPanel() {
   const editForm = document.getElementById("editUserForm");
   const cancelEditBtn = document.getElementById("cancelEditBtn");
   const editFormMsg = document.getElementById("editFormMsg");
+  const refreshUsersBtn = document.getElementById("refreshUsersBtn");
+  const refreshContactsBtn = document.getElementById("refreshContactsBtn");
 
+  // --- A. CARGAR Y GESTIONAR USUARIOS ---
   async function loadUsuarios() {
+    if (!usersTableBody) return;
     if (!supabaseClient) {
-      tableBody.innerHTML =
+      usersTableBody.innerHTML =
         '<tr><td colspan="5" style="text-align:center;">Configura tus credenciales de Supabase en js/main.js</td></tr>';
       return;
     }
+
+    usersTableBody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Cargando usuarios...</td></tr>';
 
     const { data, error } = await supabaseClient
       .from("usuarios")
@@ -463,22 +477,22 @@ function initAdminPanel() {
       .order("id", { ascending: true });
 
     if (error) {
-      tableBody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#ff8b8b;">Error: ${error.message}</td></tr>`;
+      usersTableBody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#ff8b8b;">Error: ${error.message}</td></tr>`;
       return;
     }
 
     if (!data || data.length === 0) {
-      tableBody.innerHTML = '<tr><td colspan="5" style="text-align:center;">No hay usuarios registrados.</td></tr>';
+      usersTableBody.innerHTML = '<tr><td colspan="5" style="text-align:center;">No hay usuarios registrados.</td></tr>';
       return;
     }
 
-    tableBody.innerHTML = data
+    usersTableBody.innerHTML = data
       .map(
         (u) => `
         <tr>
           <td>${u.id}</td>
-          <td>${u.nombre}</td>
-          <td>${u.correo}</td>
+          <td>${escapeHTML(u.nombre)}</td>
+          <td>${escapeHTML(u.correo)}</td>
           <td>
             <span class="badge-role ${u.es_admin ? "admin" : "user"}">
               ${u.es_admin ? "Admin" : "Usuario"}
@@ -487,8 +501,8 @@ function initAdminPanel() {
           <td style="display:flex; gap:8px;">
             <button class="btn btn-ghost btn-sm edit-user-btn" type="button"
               data-id="${u.id}"
-              data-nombre="${u.nombre}"
-              data-correo="${u.correo}"
+              data-nombre="${escapeHTML(u.nombre)}"
+              data-correo="${escapeHTML(u.correo)}"
               data-admin="${u.es_admin}">
               Editar
             </button>
@@ -503,7 +517,7 @@ function initAdminPanel() {
       )
       .join("");
 
-    tableBody.querySelectorAll(".edit-user-btn").forEach((btn) => {
+    usersTableBody.querySelectorAll(".edit-user-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.getElementById("editUserId").value = btn.dataset.id;
         document.getElementById("editNombre").value = btn.dataset.nombre;
@@ -516,7 +530,7 @@ function initAdminPanel() {
       });
     });
 
-    tableBody.querySelectorAll(".delete-user-btn").forEach((btn) => {
+    usersTableBody.querySelectorAll(".delete-user-btn").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const id = btn.dataset.id;
         if (String(id) === String(currentUser.id)) {
@@ -530,6 +544,86 @@ function initAdminPanel() {
           alert("Error al eliminar: " + delError.message);
         } else {
           loadUsuarios();
+        }
+      });
+    });
+  }
+
+  // --- B. CARGAR Y GESTIONAR MENSAJES DE CONTACTO ---
+  async function loadContactos() {
+    if (!contactsTableBody) return;
+    if (!supabaseClient) {
+      contactsTableBody.innerHTML =
+        '<tr><td colspan="5" style="text-align:center;">Configura tus credenciales de Supabase en js/main.js</td></tr>';
+      return;
+    }
+
+    contactsTableBody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Cargando mensajes...</td></tr>';
+
+    const { data, error } = await supabaseClient
+      .from("contacto_mensajes")
+      .select("*")
+      .order("id", { ascending: false });
+
+    if (error) {
+      contactsTableBody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#ff8b8b;">Error: ${error.message}</td></tr>`;
+      return;
+    }
+
+    if (!data || data.length === 0) {
+      contactsTableBody.innerHTML =
+        '<tr><td colspan="5" style="text-align:center;">No hay mensajes de contacto recibidos todavía.</td></tr>';
+      return;
+    }
+
+    contactsTableBody.innerHTML = data
+      .map((m) => {
+        const fecha = m.created_at
+          ? new Date(m.created_at).toLocaleDateString("es-PE", {
+              day: "2-digit",
+              month: "short",
+              year: "numeric"
+            })
+          : `#${m.id}`;
+
+        const subject = encodeURIComponent("Respuesta Fab Lab Pasco - Consulta de Proyecto");
+        const body = encodeURIComponent(`Hola ${m.nombre},\n\nGracias por escribir a Fab Lab Pasco respecto a tu consulta:\n"${m.mensaje}"\n\n`);
+
+        return `
+          <tr>
+            <td style="white-space:nowrap;">${fecha}</td>
+            <td><strong>${escapeHTML(m.nombre)}</strong></td>
+            <td><a href="mailto:${escapeHTML(m.correo)}?subject=${subject}&body=${body}" style="text-decoration:underline;">${escapeHTML(m.correo)}</a></td>
+            <td style="max-width:340px; line-height:1.5;">${escapeHTML(m.mensaje)}</td>
+            <td style="display:flex; gap:8px; flex-wrap:wrap;">
+              <a class="btn btn-solid btn-sm" href="mailto:${escapeHTML(m.correo)}?subject=${subject}&body=${body}">
+                Responder
+              </a>
+              <button class="btn btn-ghost btn-sm delete-contact-btn" type="button"
+                style="border-color:#ff6b6b; color:#ff6b6b;"
+                data-id="${m.id}">
+                Eliminar
+              </button>
+            </td>
+          </tr>
+        `;
+      })
+      .join("");
+
+    contactsTableBody.querySelectorAll(".delete-contact-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const id = btn.dataset.id;
+        if (!confirm("¿Eliminar este mensaje de contacto?")) return;
+
+        const { error: delError } = await supabaseClient
+          .from("contacto_mensajes")
+          .delete()
+          .eq("id", id);
+
+        if (delError) {
+          alert("Error al eliminar mensaje: " + delError.message);
+        } else {
+          loadContactos();
         }
       });
     });
@@ -568,7 +662,19 @@ function initAdminPanel() {
     });
   }
 
+  if (refreshUsersBtn) refreshUsersBtn.addEventListener("click", loadUsuarios);
+  if (refreshContactsBtn) refreshContactsBtn.addEventListener("click", loadContactos);
+
   loadUsuarios();
+  loadContactos();
+}
+
+function escapeHTML(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 function showMsg(el, text, type) {

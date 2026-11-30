@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/styles.css?v=2">
 </head>
 <body>
   <header class="site-header">
@@ -39,12 +39,17 @@
   <main class="page">
     <div class="about-header">
       <h2>PANEL DE CONTROL</h2>
-      <h1>Gestión de Usuarios</h1>
-      <p class="lead">Visualiza, modifica roles, contraseñas y administra los accesos registrados en Supabase.</p>
+      <h1>Administración del Laboratorio</h1>
+      <p class="lead">Gestiona las cuentas de usuarios registrados y revisa los mensajes de contacto o cotizaciones recibidas.</p>
     </div>
 
-    <!-- Tabla de Administración -->
-    <section class="admin-section">
+    <!-- SECCIÓN 1: GESTIÓN DE USUARIOS -->
+    <section class="admin-section" style="margin-bottom: 56px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+        <h2 style="font-family: var(--serif); font-size: 24px;">1. Usuarios Registrados</h2>
+        <button class="btn btn-ghost btn-sm" id="refreshUsersBtn" type="button">↻ Actualizar Usuarios</button>
+      </div>
+
       <div class="table-container">
         <table class="admin-table">
           <thead>
@@ -64,7 +69,7 @@
         </table>
       </div>
 
-      <!-- Tarjeta / Formulario de Edición -->
+      <!-- Tarjeta / Formulario de Edición de Usuario -->
       <div class="form-card admin-card" id="editUserCard" style="display:none; margin-top: 32px;">
         <h3>Editar Usuario</h3>
         <form id="editUserForm">
@@ -88,6 +93,33 @@
           </div>
           <p class="msg" id="editFormMsg"></p>
         </form>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 2: MENSAJES DE CONTACTO DE LOS USUARIOS -->
+    <section class="admin-section">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+        <h2 style="font-family: var(--serif); font-size: 24px;">2. Bandeja de Contacto y Cotizaciones</h2>
+        <button class="btn btn-ghost btn-sm" id="refreshContactsBtn" type="button">↻ Actualizar Mensajes</button>
+      </div>
+
+      <div class="table-container">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>ID / Fecha</th>
+              <th>Remitente</th>
+              <th>Correo de Contacto</th>
+              <th>Mensaje / Proyecto</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="contactosTableBody">
+            <tr>
+              <td colspan="5" style="text-align:center;">Cargando mensajes de contacto...</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </section>
   </main>
@@ -136,6 +168,7 @@
         <p>Pasco, Perú</p>
         <p>Lun - Vie, 8:00 a 18:00</p>
         <p>contacto@fablabpasco.org</p>
+        <p><a href="https://wa.me/51938500836" target="_blank" rel="noopener">WhatsApp: +51 938 500 836</a></p>
       </div>
     </div>
     <div class="footer-bottom">
