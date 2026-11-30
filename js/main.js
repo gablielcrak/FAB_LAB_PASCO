@@ -1,5 +1,5 @@
 /* ==========================================================================
-   CONFIGURACIÓN DE SUPABASE Y PAGOS (Reemplaza con tus credenciales reales)
+   CONFIGURACIÓN DE SUPABASE Y PAGOS
    ========================================================================== */
 const SUPABASE_URL = "https://qwlgeohyjjgzkaserznk.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_8h0MU4A7j7_yA8Xl7GXebQ_n-qATjUI";
@@ -12,8 +12,6 @@ const supabaseClient =
 const WHATSAPP_NUMBER = "51938500836";
 const YAPE_PHONE_DISPLAY = "938 500 836";
 const YAPE_QR_IMAGE = "assets/qr-yape.png";
-
-// Pega aquí el texto exacto que leíste de tu propio QR de Yape (comienza con 000201...):
 const YAPE_BASE_PAYLOAD = "0002010102113932011eb4ea658c527786441dce963ca88a5204561153036045802PE5906YAPERO6004Lima6304E94D";
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -263,42 +261,8 @@ function renderCart() {
 }
 
 /* ==========================================================================
-   4B. PAGO DINÁMICO CON QR DE YAPE (CARGA AUTOMÁTICA DEL MONTO DEL CARRITO)
+   4B. PAGO RÁPIDO CON QR DE YAPE Y COPIADO DE MONTO EXACTO
    ========================================================================== */
-function buildDynamicYapeQR(basePayload, amount) {
-  if (!basePayload || basePayload.includes("PEGA_AQUI")) return "";
-
-  const formattedAmount = Number(amount).toFixed(2);
-  const amountTag = `54${String(formattedAmount.length).padStart(2, "0")}${formattedAmount}`;
-
-  // Quitar CRC anterior (6304XXXX) y cambiar QR estático (010211) a dinámico (010212)
-  let raw = basePayload.replace(/6304[0-9A-Fa-f]{4}$/, "").replace("010211", "010212");
-
-  // Reemplazar o insertar el tag 54 (monto) justo después de la moneda en Soles (5303604)
-  raw = raw.replace(/54\d{2}\d+(\.\d+)?/, "");
-  if (raw.includes("5303604")) {
-    raw = raw.replace("5303604", `5303604${amountTag}`);
-  } else {
-    raw += amountTag;
-  }
-
-  // Recalcular firma de seguridad CRC-16/CCITT-FALSE requerida por Yape
-  const payloadWithCrcHeader = raw + "6304";
-  const crc = computeCRC16(payloadWithCrcHeader);
-  return payloadWithCrcHeader + crc;
-}
-
-function computeCRC16(str) {
-  let crc = 0xffff;
-  for (let i = 0; i < str.length; i++) {
-    crc ^= str.charCodeAt(i) << 8;
-    for (let j = 0; j < 8; j++) {
-      crc = (crc & 0x8000) !== 0 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
-    }
-  }
-  return crc.toString(16).toUpperCase().padStart(4, "0");
-}
-
 function initYapeCheckout() {
   const cartFooter = document.querySelector(".cart-footer");
   if (!cartFooter) return;
@@ -320,28 +284,22 @@ function initYapeCheckout() {
       <div class="cart-overlay" id="yapeOverlay" style="z-index:1000;"></div>
       <div id="yapeModal" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:#141414; border:1px solid rgba(255,255,255,0.16); border-radius:20px; padding:24px 20px; max-width:360px; width:92%; z-index:1001; text-align:center; color:#ffffff; box-shadow:0 24px 48px rgba(0,0,0,0.65);">
         <span style="display:inline-block; background:#742284; color:#fff; font-size:11px; font-weight:700; letter-spacing:1px; padding:4px 12px; border-radius:999px; margin-bottom:10px;">PAGO RÁPIDO YAPE</span>
-        <h3 style="font-family:var(--serif); font-size:22px; margin-bottom:6px;">Escanea con Yape</h3>
-        <p style="font-size:13px; color:#cbd5e0; margin-bottom:14px;">El monto exacto de tu carrito aparecerá listo para confirmar en tu app:</p>
+        <h3 style="font-family:var(--serif); font-size:22px; margin-bottom:6px;">Escanea el código QR</h3>
+        <p style="font-size:13px; color:#cbd5e0; margin-bottom:14px;">Escanea con tu app Yape e ingresa el monto exacto indicado abajo:</p>
 
         <div style="background:#ffffff; padding:12px; border-radius:16px; display:inline-block; margin-bottom:12px;">
-          <img id="yapeQrImg" src="${YAPE_QR_IMAGE}" alt="QR Yape Fab Lab Pasco"
-            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-            style="width:200px; height:200px; object-fit:contain; border-radius:8px;">
-          <div style="display:none; width:200px; height:200px; align-items:center; justify-content:center; flex-direction:column; color:#111; font-size:12px; padding:10px;">
-            <strong style="font-size:15px; color:#742284; margin-bottom:6px;">YAPE DIRECTO</strong>
-            <span>Yapea al número:</span>
-            <strong style="font-size:16px; margin-top:4px;">${YAPE_PHONE_DISPLAY}</strong>
-          </div>
+          <img id="yapeQrImg" src="" alt="QR Yape Fab Lab Pasco" style="width:190px; height:190px; object-fit:contain; border-radius:8px;">
         </div>
 
-        <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:8px;">
-          <span style="font-size:17px; font-weight:700; letter-spacing:0.5px;">${YAPE_PHONE_DISPLAY}</span>
-          <button type="button" id="copyYapeNumBtn" class="btn btn-ghost btn-sm" style="height:26px; padding:0 10px;">Copiar</button>
+        <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:10px;">
+          <span style="font-size:16px; font-weight:700;">Cel: ${YAPE_PHONE_DISPLAY}</span>
+          <button type="button" id="copyYapeNumBtn" class="btn btn-ghost btn-sm" style="height:26px; padding:0 10px;">Copiar N°</button>
         </div>
 
-        <p style="font-size:14px; color:#a0aec0; margin-bottom:18px;">
-          Monto a transferir: <strong id="yapeAmount" style="color:#48bb78; font-size:18px;">S/ 0.00</strong>
-        </p>
+        <div style="background:rgba(72,187,120,0.12); border:1px solid rgba(72,187,120,0.35); border-radius:12px; padding:10px; margin-bottom:18px; display:flex; align-items:center; justify-content:center; gap:10px;">
+          <span style="font-size:14px; color:#e2e8f0;">Monto: <strong id="yapeAmount" style="color:#48bb78; font-size:19px;">S/ 0.00</strong></span>
+          <button type="button" id="copyYapeAmtBtn" class="btn btn-ghost btn-sm" style="height:26px; padding:0 10px; border-color:#48bb78; color:#48bb78;">Copiar</button>
+        </div>
 
         <div style="display:flex; gap:8px;">
           <button class="btn btn-ghost" id="closeYapeBtn" type="button" style="flex:1;">Cerrar</button>
@@ -359,9 +317,12 @@ function initYapeCheckout() {
   const yapeOverlay = document.getElementById("yapeOverlay");
   const closeYapeBtn = document.getElementById("closeYapeBtn");
   const copyYapeNumBtn = document.getElementById("copyYapeNumBtn");
+  const copyYapeAmtBtn = document.getElementById("copyYapeAmtBtn");
   const confirmYapeWaBtn = document.getElementById("confirmYapeWaBtn");
   const yapeAmount = document.getElementById("yapeAmount");
   const yapeQrImg = document.getElementById("yapeQrImg");
+
+  let currentTotalStr = "0.00";
 
   const closeYapeModal = () => {
     yapeModal.style.display = "none";
@@ -376,20 +337,16 @@ function initYapeCheckout() {
     }
 
     const totalAmount = cart.reduce((acc, item) => acc + item.price * item.qty, 0);
-    yapeAmount.textContent = `S/ ${totalAmount.toFixed(2)}`;
+    currentTotalStr = totalAmount.toFixed(2);
+    yapeAmount.textContent = `S/ ${currentTotalStr}`;
 
-    // Generar QR dinámico con el monto exacto si YAPE_BASE_PAYLOAD está configurado
-    const dynamicPayload = buildDynamicYapeQR(YAPE_BASE_PAYLOAD, totalAmount);
-    yapeQrImg.style.display = "block";
-    if (yapeQrImg.nextElementSibling) {
-      yapeQrImg.nextElementSibling.style.display = "none";
-    }
+    const qrPayload = YAPE_BASE_PAYLOAD && !YAPE_BASE_PAYLOAD.includes("PEGA_AQUI")
+      ? YAPE_BASE_PAYLOAD
+      : YAPE_QR_IMAGE;
 
-    if (dynamicPayload) {
-      yapeQrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(dynamicPayload)}`;
-    } else {
-      yapeQrImg.src = YAPE_QR_IMAGE;
-    }
+    yapeQrImg.src = qrPayload.startsWith("000201")
+      ? `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(qrPayload)}`
+      : qrPayload;
 
     const cartDrawer = document.getElementById("cartDrawer");
     const cartOverlay = document.getElementById("cartOverlay");
@@ -406,9 +363,14 @@ function initYapeCheckout() {
   copyYapeNumBtn.addEventListener("click", () => {
     navigator.clipboard.writeText("938500836").then(() => {
       copyYapeNumBtn.textContent = "¡Copiado!";
-      setTimeout(() => {
-        copyYapeNumBtn.textContent = "Copiar";
-      }, 1500);
+      setTimeout(() => { copyYapeNumBtn.textContent = "Copiar N°"; }, 1500);
+    });
+  });
+
+  copyYapeAmtBtn.addEventListener("click", () => {
+    navigator.clipboard.writeText(currentTotalStr).then(() => {
+      copyYapeAmtBtn.textContent = "¡Copiado!";
+      setTimeout(() => { copyYapeAmtBtn.textContent = "Copiar"; }, 1500);
     });
   });
 
