@@ -148,7 +148,6 @@ function initCart() {
   if (closeCartBtn) closeCartBtn.addEventListener("click", closeDrawer);
   if (cartOverlay) cartOverlay.addEventListener("click", closeDrawer);
 
-  // Botones "+ Agregar" en compras.html
   document.querySelectorAll(".add-to-cart-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       const id = btn.dataset.id;
@@ -504,7 +503,6 @@ function initAdminPanel() {
       )
       .join("");
 
-    // Eventos de edición
     tableBody.querySelectorAll(".edit-user-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.getElementById("editUserId").value = btn.dataset.id;
@@ -518,7 +516,6 @@ function initAdminPanel() {
       });
     });
 
-    // Eventos de eliminación
     tableBody.querySelectorAll(".delete-user-btn").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const id = btn.dataset.id;
