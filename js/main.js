@@ -1,8 +1,8 @@
 /* ==========================================================================
    CONFIGURACIÓN DE SUPABASE (Reemplaza con las credenciales de tu proyecto)
    ========================================================================== */
-const SUPABASE_URL = "https://TU-PROYECTO.supabase.co";
-const SUPABASE_ANON_KEY = "TU_SUPABASE_ANON_KEY";
+const SUPABASE_URL = "https://qwlgeohyjjgzkaserznk.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_8h0MU4A7j7_yA8Xl7GXebQ_n-qATjUI";
 
 const supabaseClient =
   window.supabase && SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("TU-PROYECTO")
